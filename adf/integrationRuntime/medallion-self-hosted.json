@@ -1,0 +1,6 @@
+{
+	"name": "medallion-self-hosted",
+	"properties": {
+		"type": "SelfHosted"
+	}
+}

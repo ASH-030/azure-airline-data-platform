@@ -1,0 +1,226 @@
+{
+	"name": "on_prem_dynamic_ingestion",
+	"properties": {
+		"activities": [
+			{
+				"name": "on_prem_files",
+				"type": "ForEach",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@pipeline().parameters.files",
+						"type": "Expression"
+					},
+					"activities": [
+						{
+							"name": "on_prem_file_adf_sink",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "DelimitedTextSource",
+									"storeSettings": {
+										"type": "FileServerReadSettings",
+										"recursive": true,
+										"enablePartitionDiscovery": false
+									},
+									"formatSettings": {
+										"type": "DelimitedTextReadSettings"
+									}
+								},
+								"sink": {
+									"type": "DelimitedTextSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "DelimitedTextWriteSettings",
+										"quoteAllText": true,
+										"fileExtension": ".txt"
+									}
+								},
+								"enableStaging": false,
+								"translator": {
+									"value": "@if(\n    equals(item().file_name,'DimPassenger.csv'),\n    pipeline().parameters.p_mapping_passenger,\n    if(\n        equals(item().file_name,'DimAirline.csv'),\n        pipeline().parameters.p_mapping_airline,\n        pipeline().parameters.p_mapping_flight\n    )\n)",
+									"type": "Expression"
+								}
+							},
+							"inputs": [
+								{
+									"referenceName": "s_prem_file",
+									"type": "DatasetReference",
+									"parameters": {
+										"file_name": {
+											"value": "@item().file_name",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "s_adf_raw",
+									"type": "DatasetReference",
+									"parameters": {
+										"file_path": {
+											"value": "@item().file_name",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"files": {
+				"type": "array",
+				"defaultValue": [
+					{
+						"file_name": "DimPassenger.csv"
+					},
+					{
+						"file_name": "DimAirline.csv"
+					},
+					{
+						"file_name": "DimFlight.csv"
+					}
+				]
+			},
+			"p_mapping_airline": {
+				"type": "object",
+				"defaultValue": {
+					"type": "TabularTranslator",
+					"mappings": [
+						{
+							"source": {
+								"name": "airline_id"
+							},
+							"sink": {
+								"name": "airline_id"
+							}
+						},
+						{
+							"source": {
+								"name": "airline_name"
+							},
+							"sink": {
+								"name": "airline_name"
+							}
+						},
+						{
+							"source": {
+								"name": "country"
+							},
+							"sink": {
+								"name": "country"
+							}
+						}
+					]
+				}
+			},
+			"p_mapping_flight": {
+				"type": "object",
+				"defaultValue": {
+					"type": "TabularTranslator",
+					"mappings": [
+						{
+							"source": {
+								"name": "flight_id"
+							},
+							"sink": {
+								"name": "flight_id"
+							}
+						},
+						{
+							"source": {
+								"name": "flight_number"
+							},
+							"sink": {
+								"name": "flight_number"
+							}
+						},
+						{
+							"source": {
+								"name": "departure_time"
+							},
+							"sink": {
+								"name": "departure_time"
+							}
+						},
+						{
+							"source": {
+								"name": "arrival_time"
+							},
+							"sink": {
+								"name": "arrival_time"
+							}
+						}
+					]
+				}
+			},
+			"p_mapping_passenger": {
+				"type": "object",
+				"defaultValue": {
+					"type": "TabularTranslator",
+					"mappings": [
+						{
+							"source": {
+								"name": "passenger_id"
+							},
+							"sink": {
+								"name": "passenger_id"
+							}
+						},
+						{
+							"source": {
+								"name": "full_name"
+							},
+							"sink": {
+								"name": "full_name"
+							}
+						},
+						{
+							"source": {
+								"name": "gender"
+							},
+							"sink": {
+								"name": "gender"
+							}
+						},
+						{
+							"source": {
+								"name": "age"
+							},
+							"sink": {
+								"name": "age"
+							}
+						},
+						{
+							"source": {
+								"name": "country"
+							},
+							"sink": {
+								"name": "country"
+							}
+						}
+					]
+				}
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-12-12T10:49:25Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

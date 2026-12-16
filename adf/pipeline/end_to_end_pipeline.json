@@ -1,0 +1,226 @@
+{
+	"name": "end_to_end_pipeline",
+	"properties": {
+		"activities": [
+			{
+				"name": "execute_bronze",
+				"type": "ExecutePipeline",
+				"dependsOn": [],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "master_ingestion",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true,
+					"parameters": {
+						"files": {
+							"value": "@pipeline().parameters.files",
+							"type": "Expression"
+						},
+						"p_mapping_airline": {
+							"value": "@pipeline().parameters.p_mapping_airline",
+							"type": "Expression"
+						},
+						"p_mapping_flight": {
+							"value": "@pipeline().parameters.p_mapping_flight",
+							"type": "Expression"
+						},
+						"p_mapping_passenger": {
+							"value": "@pipeline().parameters.p_mapping_passenger",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			{
+				"name": "execute_silver",
+				"type": "ExecutePipeline",
+				"dependsOn": [
+					{
+						"activity": "execute_bronze",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "silver_ingestion",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true
+				}
+			},
+			{
+				"name": "execute_gold",
+				"type": "ExecutePipeline",
+				"dependsOn": [
+					{
+						"activity": "execute_silver",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "gold_ingestion",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true
+				}
+			}
+		],
+		"parameters": {
+			"files": {
+				"type": "array",
+				"defaultValue": [
+					{
+						"file_name": "DimPassenger.csv"
+					},
+					{
+						"file_name": "DimAirline.csv"
+					},
+					{
+						"file_name": "DimFlight.csv"
+					}
+				]
+			},
+			"p_mapping_airline": {
+				"type": "object",
+				"defaultValue": {
+					"type": "TabularTranslator",
+					"mappings": [
+						{
+							"source": {
+								"name": "airline_id"
+							},
+							"sink": {
+								"name": "airline_id"
+							}
+						},
+						{
+							"source": {
+								"name": "airline_name"
+							},
+							"sink": {
+								"name": "airline_name"
+							}
+						},
+						{
+							"source": {
+								"name": "country"
+							},
+							"sink": {
+								"name": "country"
+							}
+						}
+					]
+				}
+			},
+			"p_mapping_flight": {
+				"type": "object",
+				"defaultValue": {
+					"type": "TabularTranslator",
+					"mappings": [
+						{
+							"source": {
+								"name": "flight_id"
+							},
+							"sink": {
+								"name": "flight_id"
+							}
+						},
+						{
+							"source": {
+								"name": "flight_number"
+							},
+							"sink": {
+								"name": "flight_number"
+							}
+						},
+						{
+							"source": {
+								"name": "departure_time"
+							},
+							"sink": {
+								"name": "departure_time"
+							}
+						},
+						{
+							"source": {
+								"name": "arrival_time"
+							},
+							"sink": {
+								"name": "arrival_time"
+							}
+						}
+					]
+				}
+			},
+			"p_mapping_passenger": {
+				"type": "object",
+				"defaultValue": {
+					"type": "TabularTranslator",
+					"mappings": [
+						{
+							"source": {
+								"name": "passenger_id"
+							},
+							"sink": {
+								"name": "passenger_id"
+							}
+						},
+						{
+							"source": {
+								"name": "full_name"
+							},
+							"sink": {
+								"name": "full_name"
+							}
+						},
+						{
+							"source": {
+								"name": "gender"
+							},
+							"sink": {
+								"name": "gender"
+							}
+						},
+						{
+							"source": {
+								"name": "age"
+							},
+							"sink": {
+								"name": "age"
+							}
+						},
+						{
+							"source": {
+								"name": "country"
+							},
+							"sink": {
+								"name": "country"
+							}
+						}
+					]
+				}
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-12-13T06:37:45Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

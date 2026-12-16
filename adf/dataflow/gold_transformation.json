@@ -1,0 +1,304 @@
+{
+	"name": "gold_transformation",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"linkedService": {
+						"referenceName": "ls_medallion",
+						"type": "LinkedServiceReference"
+					},
+					"name": "FactBookings"
+				},
+				{
+					"linkedService": {
+						"referenceName": "ls_medallion",
+						"type": "LinkedServiceReference"
+					},
+					"name": "DimAirline"
+				},
+				{
+					"linkedService": {
+						"referenceName": "ls_medallion",
+						"type": "LinkedServiceReference"
+					},
+					"name": "DimPassenger"
+				},
+				{
+					"linkedService": {
+						"referenceName": "ls_medallion",
+						"type": "LinkedServiceReference"
+					},
+					"name": "DimAirport"
+				}
+			],
+			"sinks": [
+				{
+					"linkedService": {
+						"referenceName": "ls_medallion",
+						"type": "LinkedServiceReference"
+					},
+					"name": "sinkAirlinePerformance"
+				},
+				{
+					"linkedService": {
+						"referenceName": "ls_medallion",
+						"type": "LinkedServiceReference"
+					},
+					"name": "sinkRoutePerformance"
+				},
+				{
+					"linkedService": {
+						"referenceName": "ls_medallion",
+						"type": "LinkedServiceReference"
+					},
+					"name": "sinkPassengerAnalysis"
+				}
+			],
+			"transformations": [
+				{
+					"name": "joinAirline"
+				},
+				{
+					"name": "selectAirlineColumns"
+				},
+				{
+					"name": "aggregateAirline"
+				},
+				{
+					"name": "rankAirline"
+				},
+				{
+					"name": "joinOrigin"
+				},
+				{
+					"name": "selectOrigin"
+				},
+				{
+					"name": "joinDestination"
+				},
+				{
+					"name": "selectSelf"
+				},
+				{
+					"name": "newColRoute"
+				},
+				{
+					"name": "aggregateRoute"
+				},
+				{
+					"name": "joinPassenger"
+				},
+				{
+					"name": "selectPassenger"
+				},
+				{
+					"name": "aggregatePassenger"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          booking_id as integer,",
+				"          passenger_id as integer,",
+				"          flight_id as integer,",
+				"          airline_id as integer,",
+				"          origin_airport_id as integer,",
+				"          destination_airport_id as integer,",
+				"          booking_date as date,",
+				"          ticket_cost as decimal(10,2),",
+				"          flight_duration_mins as integer,",
+				"          checkin_status as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false,",
+				"     format: 'delta',",
+				"     fileSystem: 'silver',",
+				"     folderPath: 'DimBookings') ~> FactBookings",
+				"source(output(",
+				"          airline_id as integer,",
+				"          airline_name as string,",
+				"          country as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false,",
+				"     format: 'delta',",
+				"     fileSystem: 'silver',",
+				"     folderPath: 'DimAirline') ~> DimAirline",
+				"source(output(",
+				"          passenger_id as short,",
+				"          full_name as string,",
+				"          gender as string,",
+				"          age as short,",
+				"          country as string,",
+				"          age_group as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false,",
+				"     format: 'delta',",
+				"     fileSystem: 'silver',",
+				"     folderPath: 'DimPassenger') ~> DimPassenger",
+				"source(output(",
+				"          airport_id as short,",
+				"          airport_name as string,",
+				"          city as string,",
+				"          country as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false,",
+				"     format: 'delta',",
+				"     fileSystem: 'silver',",
+				"     folderPath: 'DimAirport') ~> DimAirport",
+				"FactBookings, DimAirline join(FactBookings@airline_id == DimAirline@airline_id,",
+				"     joinType:'left',",
+				"     matchType:'exact',",
+				"     ignoreSpaces: false,",
+				"     broadcast: 'auto')~> joinAirline",
+				"joinAirline select(mapColumn(",
+				"          booking_id,",
+				"          ticket_cost,",
+				"          flight_duration_mins,",
+				"          airline_id = DimAirline@airline_id,",
+				"          airline_name",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectAirlineColumns",
+				"selectAirlineColumns aggregate(groupBy(airline_id,",
+				"          airline_name),",
+				"     total_revenue = sum(ticket_cost),",
+				"          total_bookings = count(booking_id),",
+				"          avg_ticket_price = round(avg(ticket_cost),2),",
+				"          avg_flight_duration = round(avg(flight_duration_mins),2),",
+				"          max_ticket_price = max(ticket_cost)) ~> aggregateAirline",
+				"aggregateAirline window(desc(total_revenue, true),",
+				"     revenue_rank = denseRank()) ~> rankAirline",
+				"FactBookings, DimAirport join(origin_airport_id == airport_id,",
+				"     joinType:'left',",
+				"     matchType:'exact',",
+				"     ignoreSpaces: false,",
+				"     broadcast: 'auto')~> joinOrigin",
+				"joinOrigin select(mapColumn(",
+				"          {s.booking_id} = booking_id,",
+				"          {s.origin_airport_id} = origin_airport_id,",
+				"          {s.destination_airport_id} = destination_airport_id,",
+				"          {s.ticket_cost} = ticket_cost,",
+				"          {s.flight_duration_mins} = flight_duration_mins,",
+				"          {s.origin_airport_name} = airport_name,",
+				"          {s.origin_city} = city",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectOrigin",
+				"selectOrigin, DimAirport join({s.destination_airport_id} == airport_id,",
+				"     joinType:'left',",
+				"     matchType:'exact',",
+				"     ignoreSpaces: false,",
+				"     broadcast: 'auto')~> joinDestination",
+				"joinDestination select(mapColumn(",
+				"          booking_id = {s.booking_id},",
+				"          origin_airport_id = {s.origin_airport_id},",
+				"          destination_airport_id = {s.destination_airport_id},",
+				"          ticket_cost = {s.ticket_cost},",
+				"          flight_duration_mins = {s.flight_duration_mins},",
+				"          origin_airport_name = {s.origin_airport_name},",
+				"          origin_city = {s.origin_city},",
+				"          d_airport_name = airport_name,",
+				"          d_destination_city = city",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectSelf",
+				"selectSelf derive(route = concat(origin_city, ' - ', d_destination_city)) ~> newColRoute",
+				"newColRoute aggregate(groupBy(origin_airport_id,",
+				"          destination_airport_id,",
+				"          route),",
+				"     total_bookings = count(booking_id),",
+				"          total_revenue = sum(ticket_cost),",
+				"          avg_ticket_price = round(avg(ticket_cost),2),",
+				"          avg_flight_duration = round(avg(flight_duration_mins),2)) ~> aggregateRoute",
+				"FactBookings, DimPassenger join(FactBookings@passenger_id == DimPassenger@passenger_id,",
+				"     joinType:'left',",
+				"     matchType:'exact',",
+				"     ignoreSpaces: false,",
+				"     broadcast: 'auto')~> joinPassenger",
+				"joinPassenger select(mapColumn(",
+				"          booking_id,",
+				"          passenger_id = FactBookings@passenger_id,",
+				"          ticket_cost,",
+				"          checkin_status,",
+				"          gender,",
+				"          country,",
+				"          age_group",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectPassenger",
+				"selectPassenger aggregate(groupBy(age_group,",
+				"          gender,",
+				"          country),",
+				"     total_bookings = count(booking_id),",
+				"          unique_passengers = countDistinct(passenger_id),",
+				"          total_revenue = sum(ticket_cost),",
+				"          avg_ticket_price = round(avg(ticket_cost),2)) ~> aggregatePassenger",
+				"rankAirline sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     format: 'delta',",
+				"     fileSystem: 'gold',",
+				"     folderPath: 'AirlinePerformance',",
+				"     deltaTruncate: true,",
+				"     mergeSchema: false,",
+				"     autoCompact: false,",
+				"     optimizedWrite: false,",
+				"     vacuum: 0,",
+				"     deletable: false,",
+				"     insertable: true,",
+				"     updateable: false,",
+				"     upsertable: false,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> sinkAirlinePerformance",
+				"aggregateRoute sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     format: 'delta',",
+				"     fileSystem: 'gold',",
+				"     folderPath: 'RoutePerformance',",
+				"     deltaTruncate: true,",
+				"     mergeSchema: false,",
+				"     autoCompact: false,",
+				"     optimizedWrite: false,",
+				"     vacuum: 0,",
+				"     deletable: false,",
+				"     insertable: true,",
+				"     updateable: false,",
+				"     upsertable: false,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> sinkRoutePerformance",
+				"aggregatePassenger sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     format: 'delta',",
+				"     fileSystem: 'gold',",
+				"     folderPath: 'PassengerAnalysis',",
+				"     deltaTruncate: true,",
+				"     mergeSchema: false,",
+				"     autoCompact: false,",
+				"     optimizedWrite: false,",
+				"     vacuum: 0,",
+				"     deletable: false,",
+				"     insertable: true,",
+				"     updateable: false,",
+				"     upsertable: false,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> sinkPassengerAnalysis"
+			]
+		}
+	}
+}

@@ -1,0 +1,45 @@
+{
+	"name": "silver_ingestion",
+	"properties": {
+		"activities": [
+			{
+				"name": "silver_dataflow",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "silver_transformation",
+						"type": "DataFlowReference",
+						"datasetParameters": {
+							"DimAirline": {
+								"file_path": "DimAirline.csv"
+							},
+							"DimPassenger": {
+								"file_path": "DimPassenger.csv"
+							},
+							"DimFlight": {
+								"file_path": "DimFlight.csv"
+							}
+						}
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			}
+		],
+		"annotations": [],
+		"lastPublishTime": "2026-12-12T18:56:00Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

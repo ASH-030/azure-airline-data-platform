@@ -1,0 +1,16 @@
+{
+	"name": "ash-adf-medallion",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "centralindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "de75c598-78f8-4e52-940e-abc9567ca2af",
+		"tenantId": "936a05cf-f71c-48f4-b6a7-1a8f1680b8b3"
+	}
+}
