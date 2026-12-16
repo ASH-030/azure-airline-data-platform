@@ -1,0 +1,8 @@
+.env
+.env.*
+*.pem
+*.pfx
+local.settings.json
+.vscode/
+__pycache__/
+.pbi/
