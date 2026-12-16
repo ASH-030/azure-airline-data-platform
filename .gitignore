@@ -6,3 +6,5 @@ local.settings.json
 .vscode/
 __pycache__/
 .pbi/
+venv/
+.venv/
