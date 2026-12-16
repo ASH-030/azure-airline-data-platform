@@ -6,7 +6,7 @@ An end-to-end Azure data engineering project that consolidates airline booking d
 
 ## Solution architecture
 
-![Solution Architecture](architecture\airline_architecture_detailed.gif)
+![Solution Architecture](architecture/airline_architecture_detailed.gif)
 
 The platform follows a layered design in which source data is ingested into Bronze, standardized in Silver and aggregated into Gold. The orchestration pipeline runs each layer after the preceding layer succeeds. Power BI is the planned consumption layer.
 
