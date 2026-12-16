@@ -1,0 +1,21 @@
+{
+	"name": "s_watermark",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_medallion",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "lastload.json",
+				"folderPath": "lastload",
+				"fileSystem": "monitor"
+			}
+		},
+		"schema": {}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

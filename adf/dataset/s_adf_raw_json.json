@@ -1,0 +1,21 @@
+{
+	"name": "s_adf_raw_json",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_medallion",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "DimAirport.json",
+				"folderPath": "GitHub",
+				"fileSystem": "bronze"
+			}
+		},
+		"schema": {}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

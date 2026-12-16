@@ -1,0 +1,12 @@
+{
+	"name": "ls_medallion",
+	"type": "Microsoft.DataFactory/factories/linkedservices",
+	"properties": {
+		"annotations": [],
+		"type": "AzureBlobFS",
+		"typeProperties": {
+			"url": "https://adf0medallion.dfs.core.windows.net/",
+			"encryptedCredential": "USE_YOUR_ENCRYPTED_CREDENTIAL_HERE"
+		}
+	}
+}

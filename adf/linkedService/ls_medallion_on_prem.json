@@ -1,0 +1,17 @@
+{
+	"name": "ls_medallion_on_prem",
+	"type": "Microsoft.DataFactory/factories/linkedservices",
+	"properties": {
+		"annotations": [],
+		"type": "FileServer",
+		"typeProperties": {
+			"host": "C:\\ADF_Pipeline_files",
+			"userId": "albatross\\adfuser",
+			"encryptedCredential": "USE_YOUR_ENCRYPTED_CREDENTIAL_HERE"
+		},
+		"connectVia": {
+			"referenceName": "medallion-self-hosted",
+			"type": "IntegrationRuntimeReference"
+		}
+	}
+}
